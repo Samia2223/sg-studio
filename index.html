@@ -17,6 +17,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SG Studio Genève</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<title>SG Studio Genève</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Manrope:wght@500..800&family=Sora:wght@500..700&family=Geist+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
@@ -804,6 +806,8 @@ footer nav a:hover{color:var(--fg)}
   .preload .rise > span{transform:none}
 }
 @media (prefers-reduced-motion: reduce){.stage::after,.hero h1 em{animation:none}}
+@media (pointer:coarse){header.top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}}
+.g3c{contain:strict}
 @media (max-width:700px),(pointer:coarse){.hero h1 em{animation:none;background:none;-webkit-text-fill-color:currentColor}}
 .g3c{position:absolute;display:block;pointer-events:none}
 .x .s-hero canvas.fx{transform-origin:60% 40%;animation:kb 16s ease-in-out infinite alternate}
@@ -1224,6 +1228,47 @@ footer nav a:hover{color:var(--fg)}
   </div>
 </footer>
 
+<script type="text/plain" id="g3-worker">
+let scrollT = -1e9, G = null, name = null, t0 = 0, W = 0, H = 0, run = false, last = -1, scale = .85, ema = 16.7, lastT = 0, slow = 0, fast = 0, warmQ = [];
+const raf = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
+self.document = {createElement: () => new OffscreenCanvas(1, 1)};
+self.onmessage = async e => {
+  const d = e.data;
+  if (d.type === "init") {
+    try {
+      self.COARSE = d.coarse;
+      const T = await import(d.url);
+      const makeG3 = (0, eval)("(" + d.src + ")");
+      G = makeG3(T, d.canvas);
+      warmQ = ["vallon", "aube", "velours"].filter(n => n !== name);
+      if (name) G.warm(name);
+      postMessage({type:"ready"});
+      raf(tick);
+    } catch (err) { postMessage({type:"fail", msg:String(err)}); }
+  } else if (d.type === "size") { W = d.w; H = d.h; }
+  else if (d.type === "show") { name = d.name; t0 = performance.now(); last = -1; warmQ = warmQ.filter(n => n !== name); }
+  else if (d.type === "run") { run = d.v; if (run) { lastT = 0; } }
+  else if (d.type === "scroll") { scrollT = performance.now(); }
+};
+function tick(t){
+  try {
+    if (G && run && name && W && H) {
+      // résolution adaptative : baisse si le téléphone peine, remonte quand il est à l'aise
+      if (lastT) { const dt = Math.min(100, t - lastT); ema = ema*.9 + dt*.1;
+        if (ema > 21) { if (++slow > 20 && scale > .55) { scale = Math.max(.55, scale - .08); slow = 0; } fast = 0; }
+        else if (ema < 17.6) { if (++fast > 90 && scale < 1) { scale = Math.min(1, scale + .05); fast = 0; } slow = 0; }
+      }
+      lastT = t;
+      // pendant le défilement, l'image est un peu moins fine (invisible en mouvement) pour laisser la page glisser
+      const k = performance.now() - scrollT < 260 ? scale*.7 : scale;
+      const idx = G.render(name, t - t0, Math.max(2, Math.round(W*k)), Math.max(2, Math.round(H*k)));
+      if (idx !== last) { last = idx; postMessage({type:"idx", idx, name}); }
+    } else if (G && warmQ.length) { G.warm(warmQ.shift()); lastT = 0; }
+    else lastT = 0;
+  } catch (err) { postMessage({type:"fail", msg:String(err)}); return; }
+  raf(tick);
+}
+</script>
 <script>
 /* Fond blanc, bouton bleu nuit (choix de Samia) */
 document.documentElement.dataset.theme = "light";
@@ -1284,6 +1329,8 @@ addEventListener("scroll", hs, {passive:true}); hs();
       vp.style.height = (640 * K) + "px";
     }
     sizeCanvases(); paintOnce();
+    if (mobile) WK.start(); else if (WK.on) { WK.cv.style.display = "none"; }
+    if (WK.on) { if (mobile) WK.attach(); } else if (visible) loadG3();
   }
 
   /* Grain de film pour le bar */
@@ -1655,8 +1702,8 @@ addEventListener("scroll", hs, {passive:true}); hs();
 
   /* Immersifs cinéma : trois objets en vraie 3D (three.js), filmés plan par plan comme une pub produit.
      Un seul moteur WebGL hors écran, recopié dans le canvas de l'ordinateur et dans celui de l'iPhone. */
-  function makeG3(T){
-    const R = new T.WebGLRenderer({antialias:true, powerPreference:"high-performance"});
+  function makeG3(T, CV){
+    const R = new T.WebGLRenderer(CV ? {canvas:CV, antialias:!COARSE, powerPreference:"high-performance"} : {antialias:true, powerPreference:"high-performance"});
     R.setPixelRatio(1);
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
     let bw = 0, bh = 0;
@@ -1969,13 +2016,39 @@ addEventListener("scroll", hs, {passive:true}); hs();
     const MK = {velours:bar, aube:ring, vallon:watch}, S = {};
     const ease = f => f < .5 ? 4*f*f*f : 1 - Math.pow(-2*f + 2, 3)/2;
     const HOLD = 2900, MOVE = 1300, PER = HOLD + MOVE;
-    function draw(c, lt, name){
-      const w = c.width, h = c.height; if (!MK[name] || !w || !h) return 0;
+    function scene(name){
       let s = S[name];
       if (!s) { s = S[name] = MK[name](); s.cam = new T.PerspectiveCamera(30, 1, .05, 60);
         // téléphones : matériaux allégés pour le bar (vernis et velours coûtent cher)
         if (COARSE && name === "velours") s.sc.traverse(o => { const m = o.material; if (m && m.isMeshPhysicalMaterial) { m.clearcoat = 0; m.sheen = 0; m.needsUpdate = true; } });
       }
+      return s;
+    }
+    // place la caméra du plan en cours ; renvoie l'index du plan affiché
+    function pose(s, lt, w, h){
+      const n = s.shots.length, L = n*PER, k = ((lt % L) + L) % L, i = Math.floor(k/PER), f = ease(Math.min(1, Math.max(0, (k - i*PER - HOLD)/MOVE)));
+      const a = s.shots[i], b = s.shots[(i + 1)%n], tt = lt/1000;
+      const asp = w/h, la = asp < 1 && a.lm ? a.lm : a.l, lb = asp < 1 && b.lm ? b.lm : b.l;
+      const p = a.p.clone().lerp(b.p, f), l = la.clone().lerp(lb, f), ex = a.ex + (b.ex - a.ex)*f;
+      if (asp < 1) { const d = p.clone().sub(l); p.copy(l).add(d.multiplyScalar(1 + (1 - asp)*1.25)); l.y -= d.length()*.09; }
+      p.x += Math.sin(tt*.35)*.05; p.y += Math.sin(tt*.27)*.035;
+      s.cam.position.copy(p); s.cam.fov = a.fov; s.cam.aspect = asp; s.cam.updateProjectionMatrix(); s.cam.lookAt(l);
+      s.update(tt, ex);
+      return f > .5 ? (i + 1)%n : i;
+    }
+    // rendu plein cadre dans la toile du moteur (fil séparé sur téléphone)
+    function render(name, lt, w, h){
+      if (!MK[name] || !w || !h) return 0;
+      const s = scene(name);
+      if (bw !== w || bh !== h) { bw = w; bh = h; R.setSize(w, h, false); }
+      const idx = pose(s, lt, w, h);
+      R.setScissorTest(false); R.setViewport(0, 0, w, h); R.render(s.sc, s.cam);
+      return idx;
+    }
+    function warm(name){ const s = scene(name); s.cam.aspect = .55; s.cam.updateProjectionMatrix(); s.update(0, 0); R.compile(s.sc, s.cam); }
+    function draw(c, lt, name){
+      const w = c.width, h = c.height; if (!MK[name] || !w || !h) return 0;
+      const s = scene(name);
       const el = R.domElement, direct = !!(c._ph && c.closest(".stage.mob"));
       if (direct) {
         if (el.previousSibling !== c) { c.after(el); el.className = "g3c"; }
@@ -1985,29 +2058,22 @@ addEventListener("scroll", hs, {passive:true}); hs();
         if (el.parentNode) el.remove();
         if (w > bw || h > bh) { bw = Math.max(bw, w); bh = Math.max(bh, h); R.setSize(bw, bh, false); }
       }
-      const n = s.shots.length, L = n*PER, k = ((lt % L) + L) % L, i = Math.floor(k/PER), f = ease(Math.min(1, Math.max(0, (k - i*PER - HOLD)/MOVE)));
-      const a = s.shots[i], b = s.shots[(i + 1)%n], tt = lt/1000;
-      const asp = w/h, la = asp < 1 && a.lm ? a.lm : a.l, lb = asp < 1 && b.lm ? b.lm : b.l;
-      const p = a.p.clone().lerp(b.p, f), l = la.clone().lerp(lb, f), ex = a.ex + (b.ex - a.ex)*f;
-      if (asp < 1) { const d = p.clone().sub(l); p.copy(l).add(d.multiplyScalar(1 + (1 - asp)*1.25)); l.y -= d.length()*.09; }
-      p.x += Math.sin(tt*.35)*.05; p.y += Math.sin(tt*.27)*.035;
-      s.cam.position.copy(p); s.cam.fov = a.fov; s.cam.aspect = asp; s.cam.updateProjectionMatrix(); s.cam.lookAt(l);
-      s.update(tt, ex);
+      const idx = pose(s, lt, w, h);
       R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true);
       R.render(s.sc, s.cam);
-      if (direct) return f > .5 ? (i + 1)%n : i;
+      if (direct) return idx;
       const x = c.getContext("2d"); x.save(); x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
       x.drawImage(R.domElement, 0, bh - h, w, h, 0, 0, w, h); x.restore();
-      return f > .5 ? (i + 1)%n : i;
+      return idx;
     }
-    return {draw, PER, shots:4};
+    return {draw, render, warm, PER, shots:4};
   }
 
   let G3 = null, g3Tried = false;
   function loadG3(){
-    if (g3Tried) return; g3Tried = true;
+    if (g3Tried || WK.on) return; g3Tried = true;
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js")
-      .then(T => { const go = () => { if (!calm()) return setTimeout(go, 200); try { G3 = makeG3(T); paintOnce(); } catch (e) { G3 = null; g3Failed = true; } }; go(); })
+      .then(T => { try { G3 = makeG3(T); paintOnce(); } catch (e) { G3 = null; g3Failed = true; } })
       .catch(() => { g3Failed = true; });
   }
   let g3Failed = false;
@@ -2017,16 +2083,73 @@ addEventListener("scroll", hs, {passive:true}); hs();
     FX[name] = (c, t) => {
       const lt = reduce ? 1500 : Math.max(0, t - showT);
       let idx = 0;
+      if (c._ph && WK.on) return;
       if (G3) idx = G3.draw(c, lt, name);
       else if (g3Failed && fallback2D[name]) fallback2D[name](c, t);
       else { const x = c.getContext("2d"), w = c._w, h = c._h, g = x.createRadialGradient(w*.5,h*.45,0,w*.5,h*.45,Math.max(w,h)*.7); g.addColorStop(0,"#16203a"); g.addColorStop(1,"#050608"); x.fillStyle = g; x.fillRect(0,0,w,h); }
-      const root = c.parentElement;
+      setIdx(c.parentElement, idx);
+    };
+  });
+  function setIdx(root, idx){
       if (root._idx !== idx) { root._idx = idx;
         root.querySelectorAll(".c-cap").forEach((e, i) => e.classList.toggle("on", i === idx));
         root.querySelectorAll(".c-prog i").forEach((e, i) => { e.classList.remove("on"); if (i === idx) { void e.offsetWidth; e.classList.add("on"); } });
       }
+  }
+
+  /* Téléphone : la 3D tourne dans un fil à part (OffscreenCanvas + Worker),
+     pour que le défilement reste fluide pendant que l'animation continue. */
+  const WK = (() => {
+    const o = {on:false, ready:false, w:null, cv:null, host:null, name:null};
+    const isPhone = () => stage.classList.contains("mob");
+    let tried = false;
+    o.start = () => {
+      if (tried || !isPhone()) return; tried = true;
+      try {
+        if (!("OffscreenCanvas" in window) || !HTMLCanvasElement.prototype.transferControlToOffscreen || window.__noWorker) return;
+        const cv = document.createElement("canvas"); cv.className = "g3c"; cv.setAttribute("aria-hidden", "true");
+        const off = cv.transferControlToOffscreen();
+        const code = document.getElementById("g3-worker").textContent;
+        const w = new Worker(URL.createObjectURL(new Blob([code], {type:"text/javascript"})), {type:"module"});
+        o.w = w; o.cv = cv; o.on = true;
+        const fail = () => { if (!o.on) return; o.on = false; try { w.terminate(); } catch (_) {} cv.remove(); loadG3(); paintOnce(); };
+        const guard = setTimeout(() => { if (!o.ready) fail(); }, 9000);
+        w.onerror = fail;
+        w.onmessage = e => {
+          const d = e.data;
+          if (d.type === "ready") { o.ready = true; clearTimeout(guard); }
+          else if (d.type === "fail") fail();
+          else if (d.type === "idx" && o.host && d.name === o.name) setIdx(o.host, d.idx);
+        };
+        w.postMessage({type:"init", canvas:off, src:makeG3.toString(), url:"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", coarse:COARSE}, [off]);
+        o.attach(); o.run(visible);
+      } catch (_) { o.on = false; }
     };
-  });
+    // place la toile du moteur sur l'immersif affiché dans l'iPhone
+    o.attach = () => {
+      if (!o.on) return;
+      const imm = ["velours","aube","vallon"].includes(active) && isPhone();
+      if (!imm) { o.cv.style.display = "none"; o.host = null; o.name = null; o.w.postMessage({type:"show", name:null}); return; }
+      const ph = [...sc2.children].find(x => x.dataset.m === active), c = ph && ph.querySelector("canvas.fx");
+      if (!c) return;
+      if (o.cv.previousSibling !== c) c.after(o.cv);
+      o.cv.style.display = "block";
+      o.host = c.parentElement; o.host._idx = -1; o.name = active;
+      o.size();
+      o.w.postMessage({type:"show", name:active});
+    };
+    o.size = () => {
+      if (!o.on || !o.host) return;
+      const c = o.cv.previousSibling; if (!c || !c.clientWidth) return;
+      Object.assign(o.cv.style, {left:c.offsetLeft + "px", top:c.offsetTop + "px", width:c.clientWidth + "px", height:c.clientHeight + "px"});
+      const pr = Math.min(2, Math.max(1, KP*(devicePixelRatio || 1)));
+      o.w.postMessage({type:"size", w:Math.round(c.clientWidth*pr), h:Math.round(c.clientHeight*pr)});
+    };
+    o.run = v => { if (o.on) o.w.postMessage({type:"run", v:!!v && !reduce}); };
+    let sp = 0;
+    addEventListener("scroll", () => { const n = performance.now(); if (o.on && n - sp > 120) { sp = n; o.w.postMessage({type:"scroll"}); } }, {passive:true});
+    return o;
+  })();
 
   const tabs = [...document.querySelectorAll(".groups .seg button")], mocks = [...document.querySelectorAll(".mock")], url = document.getElementById("url"), url2 = document.getElementById("url2");
   let active = "vallon";
@@ -2039,7 +2162,7 @@ addEventListener("scroll", hs, {passive:true}); hs();
     const ph = [...sc2.children].find(x => x.dataset.m === m);
     if (ph) { const bg = getComputedStyle(ph.querySelector(".x")).backgroundColor, n = (bg.match(/\d+/g) || [0,0,0]).map(Number);
       ipscr.style.setProperty("--ip-bg", bg); ipscr.style.setProperty("--ip-fg", (n[0]*.3 + n[1]*.59 + n[2]*.11) > 150 ? "#111" : "#fff"); }
-    sizeCanvases(); paintOnce();
+    sizeCanvases(); paintOnce(); WK.attach();
   }
   function paintOnce(t){
     t = t || 4000;
@@ -2058,24 +2181,21 @@ addEventListener("scroll", hs, {passive:true}); hs();
   }));
 
   let visible = false;
-  // pendant le défilement, la démo se fige pour laisser la page glisser
-  let lastScroll = 0; addEventListener("scroll", () => { lastScroll = performance.now(); }, {passive:true});
-  const calm = () => performance.now() - lastScroll > 220;
-  new IntersectionObserver(e => { visible = e[0].isIntersecting; if (visible) loadG3(); }, {threshold:.05}).observe(stage);
-  new IntersectionObserver(e => { if (e[0].isIntersecting) loadG3(); }, {rootMargin:"600px 0px"}).observe(stage);
+  new IntersectionObserver(e => { visible = e[0].isIntersecting; WK.run(visible); if (visible) loadG3(); }, {threshold:.05}).observe(stage);
+  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (stage.classList.contains("mob")) WK.start(); loadG3(); } }, {rootMargin:"800px 0px"}).observe(stage);
   let auto = null;
   function stopAuto(){ if (auto) { clearInterval(auto); auto = null; } }
   if (!reduce) {
     // les immersifs restent le temps de leurs quatre plans
     let i = 0, since = performance.now();
     auto = setInterval(() => {
-      if (!visible || document.hidden || !calm()) { since = performance.now(); return; }
-      const dur = ["velours","aube","vallon"].includes(tabs[i].dataset.m) && G3 ? G3.PER*G3.shots - 300 : 5200;
+      if (!visible || document.hidden) { since = performance.now(); return; }
+      const dur = ["velours","aube","vallon"].includes(tabs[i].dataset.m) && (G3 || WK.ready) ? 4200*4 - 300 : 5200;
       if (performance.now() - since < dur) return;
       i = (i + 1) % tabs.length; since = performance.now(); show(tabs[i].dataset.m);
     }, 200);
     let last = 0; const step = COARSE || innerWidth < 700 ? 32 : 0;
-    const loop = t => { if (visible && !document.hidden && calm() && t - last >= step) { last = t; paintOnce(t); } requestAnimationFrame(loop); };
+    const loop = t => { if (visible && !document.hidden && t - last >= step) { last = t; paintOnce(t); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   fit(); show(active);
