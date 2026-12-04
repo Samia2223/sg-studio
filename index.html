@@ -15,6 +15,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SG Studio Genève</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<title>SG Studio Genève</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Manrope:wght@500..800&family=Sora:wght@500..700&family=Geist+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
@@ -2005,7 +2007,7 @@ addEventListener("scroll", hs, {passive:true}); hs();
   function loadG3(){
     if (g3Tried) return; g3Tried = true;
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js")
-      .then(T => { try { G3 = makeG3(T); paintOnce(); } catch (e) { G3 = null; g3Failed = true; } })
+      .then(T => { const go = () => { if (!calm()) return setTimeout(go, 200); try { G3 = makeG3(T); paintOnce(); } catch (e) { G3 = null; g3Failed = true; } }; go(); })
       .catch(() => { g3Failed = true; });
   }
   let g3Failed = false;
@@ -2056,6 +2058,9 @@ addEventListener("scroll", hs, {passive:true}); hs();
   }));
 
   let visible = false;
+  // pendant le défilement, la démo se fige pour laisser la page glisser
+  let lastScroll = 0; addEventListener("scroll", () => { lastScroll = performance.now(); }, {passive:true});
+  const calm = () => performance.now() - lastScroll > 220;
   new IntersectionObserver(e => { visible = e[0].isIntersecting; if (visible) loadG3(); }, {threshold:.05}).observe(stage);
   new IntersectionObserver(e => { if (e[0].isIntersecting) loadG3(); }, {rootMargin:"600px 0px"}).observe(stage);
   let auto = null;
@@ -2064,13 +2069,13 @@ addEventListener("scroll", hs, {passive:true}); hs();
     // les immersifs restent le temps de leurs quatre plans
     let i = 0, since = performance.now();
     auto = setInterval(() => {
-      if (!visible || document.hidden) { since = performance.now(); return; }
+      if (!visible || document.hidden || !calm()) { since = performance.now(); return; }
       const dur = ["velours","aube","vallon"].includes(tabs[i].dataset.m) && G3 ? G3.PER*G3.shots - 300 : 5200;
       if (performance.now() - since < dur) return;
       i = (i + 1) % tabs.length; since = performance.now(); show(tabs[i].dataset.m);
     }, 200);
     let last = 0; const step = COARSE || innerWidth < 700 ? 32 : 0;
-    const loop = t => { if (visible && !document.hidden && t - last >= step) { last = t; paintOnce(t); } requestAnimationFrame(loop); };
+    const loop = t => { if (visible && !document.hidden && calm() && t - last >= step) { last = t; paintOnce(t); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   fit(); show(active);
