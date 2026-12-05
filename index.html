@@ -1048,9 +1048,9 @@ footer nav a:hover{color:var(--fg)}
           <p id="o-txt">Dès le <b>2<sup>e</sup> nouveau client</b> du mois, votre site est payé. Tout le reste est du chiffre d'affaires en plus.</p>
         </div>
         <div class="calc-rows">
-          <div><span>Chiffre d'affaires apporté par mois</span><b id="o-ca">360 CHF</b></div>
-          <div><span>Abonnement Pro</span><b>− 89 CHF</b></div>
-          <div class="pos"><span>Gain net estimé par an</span><b id="o-net">3 252 CHF</b></div>
+          <div><span>Chiffre d'affaires apporté sur 12 mois</span><b id="o-ca">4 320 CHF</b></div>
+          <div><span>Abonnement Pro sur 12 mois (12 × 89 CHF)</span><b>− 1 068 CHF</b></div>
+          <div class="pos"><span>Reste pour vous sur 12 mois, avant vos propres frais</span><b id="o-net">3 252 CHF</b></div>
         </div>
       </div>
     </div>
@@ -2249,8 +2249,8 @@ addEventListener("scroll", hs, {passive:true}); hs();
     document.getElementById("o-txt").innerHTML = be === 1
       ? "Votre <b>premier nouveau client</b> du mois paie déjà le site. Tout le reste est du chiffre d'affaires en plus."
       : "Dès le <b>" + ord + " nouveau client</b> du mois, votre site est payé. Tout le reste est du chiffre d'affaires en plus.";
-    document.getElementById("o-ca").textContent = fmt(v * c) + " CHF";
-    const net = (v * c - PRO) * 12;
+    document.getElementById("o-ca").textContent = fmt(v * c * 12) + " CHF";
+    const net = v * c * 12 - PRO * 12;
     document.getElementById("o-net").textContent = (net < 0 ? "− " : "") + fmt(Math.abs(net)) + " CHF";
     paint(rv); paint(rc);
   }
