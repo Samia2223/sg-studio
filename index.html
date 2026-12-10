@@ -867,8 +867,8 @@ footer nav a:hover{color:var(--fg)}
         <p><b>Immersif ou classique.</b> Six univers, chacun dessiné pour son commerce. Les immersifs sont en vraie 3D, filmés plan par plan.</p>
         <div class="groups">
           <div class="grp"><span>Immersif</span><div class="seg" role="tablist" aria-label="Exemples immersifs">
-            <button role="tab" id="m-vallon" aria-selected="true" data-m="vallon">Horlogerie</button>
-            <button role="tab" id="m-aube" aria-selected="false" data-m="aube">Joaillerie</button>
+            <button role="tab" id="m-aube" aria-selected="true" data-m="aube">Joaillerie</button>
+            <button role="tab" id="m-vallon" aria-selected="false" data-m="vallon">Horlogerie</button>
             <button role="tab" id="m-velours" aria-selected="false" data-m="velours">Bar</button>
           </div></div>
           <div class="grp"><span>Classique</span><div class="seg" role="tablist" aria-label="Exemples classiques">
@@ -881,7 +881,7 @@ footer nav a:hover{color:var(--fg)}
       <div class="stage">
        <div class="stage-in">
         <div class="frame" id="frame">
-          <div class="chrome"><i></i><i></i><i></i><span class="url"><svg aria-hidden="true"><use href="#i-lock"/></svg><span id="url">vallon-horlogerie.ch</span></span></div>
+          <div class="chrome"><i></i><i></i><i></i><span class="url"><svg aria-hidden="true"><use href="#i-lock"/></svg><span id="url">aube-joaillerie.ch</span></span></div>
           <div class="viewport" id="vp">
             <div class="scaler" id="scaler">
 
@@ -930,7 +930,7 @@ footer nav a:hover{color:var(--fg)}
               </div>
 
               <!-- IMMERSIF 2 : joaillerie, bague et diamant en 3D -->
-              <div class="mock" data-m="aube" data-url="aube-joaillerie.ch">
+              <div class="mock on" data-m="aube" data-url="aube-joaillerie.ch">
                 <div class="x cine ca">
                   <canvas class="fx" data-fx="aube" aria-hidden="true"></canvas>
                   <nav><b class="c-logo">A U B E</b><span class="c-nl">Collections · Atelier · Mariage</span><span class="c-cta">Rendez-vous privé</span></nav>
@@ -944,7 +944,7 @@ footer nav a:hover{color:var(--fg)}
               </div>
 
               <!-- IMMERSIF 3 : horlogerie, montre qui se démonte en couches -->
-              <div class="mock on" data-m="vallon" data-url="vallon-horlogerie.ch">
+              <div class="mock" data-m="vallon" data-url="vallon-horlogerie.ch">
                 <div class="x cine cw">
                   <canvas class="fx" data-fx="vallon" aria-hidden="true"></canvas>
                   <nav><b class="c-logo">VALLON</b><span class="c-nl">Montres · Atelier · Révision</span><span class="c-cta">Prendre rendez-vous</span></nav>
@@ -972,7 +972,7 @@ footer nav a:hover{color:var(--fg)}
               </span></div>
               <div class="ip-vp" id="vp2"><div class="scaler" id="scaler2"></div></div>
               <div class="ip-sf">
-                <div class="ip-bar"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M12.5 4 6.5 10l6 6"/></svg><span class="u"><svg aria-hidden="true"><use href="#i-lock"/></svg><span id="url2">vallon-horlogerie.ch</span></span><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><circle cx="4" cy="10" r="1.2" fill="#fff"/><circle cx="10" cy="10" r="1.2" fill="#fff"/><circle cx="16" cy="10" r="1.2" fill="#fff"/></svg></div>
+                <div class="ip-bar"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M12.5 4 6.5 10l6 6"/></svg><span class="u"><svg aria-hidden="true"><use href="#i-lock"/></svg><span id="url2">aube-joaillerie.ch</span></span><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><circle cx="4" cy="10" r="1.2" fill="#fff"/><circle cx="10" cy="10" r="1.2" fill="#fff"/><circle cx="16" cy="10" r="1.2" fill="#fff"/></svg></div>
                 <i class="ip-home"></i>
               </div>
             </div></div>
@@ -2137,7 +2137,7 @@ addEventListener("scroll", hs, {passive:true}); hs();
   })();
 
   const tabs = [...document.querySelectorAll(".groups .seg button")], mocks = [...document.querySelectorAll(".mock")], url = document.getElementById("url"), url2 = document.getElementById("url2");
-  let active = "vallon";
+  let active = "aube";
   function show(m){
     active = m; showT = performance.now();
     document.querySelectorAll(".cine").forEach(r => r._idx = -1);
